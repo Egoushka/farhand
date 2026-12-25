@@ -1,0 +1,13 @@
+[Unit]
+Description=farhand
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/farhand serve
+Restart=always
+RestartSec=2
+# Jobs outlive a restart of the daemon.
+KillMode=process
+
+[Install]
+WantedBy=default.target
