@@ -56,7 +56,7 @@ pattern = "/[A-Za-z0-9/_.-]*"
 
 Run `farhand init` on both. Then:
 
-1. On the machine that runs actions, set `listen` in `farhand.toml` to a private address and add the caller:
+1. On the machine that runs actions, set `listen` in `farhand.toml` to a private address and add the caller. An address that is not up yet, such as a VPN's, is waited for:
 
    ```toml
    [[caller]]

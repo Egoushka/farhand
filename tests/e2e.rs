@@ -397,3 +397,14 @@ fn mcp_runs_an_action() {
     let _ = mcp.kill();
     let _ = mcp.wait();
 }
+
+#[test]
+fn an_address_that_is_not_there_yet_does_not_stop_the_others() {
+    let mut b = Box_::new();
+    b.kill_daemon();
+    // 192.0.2.1 is a documentation address, so no machine has it.
+    b.edit("farhand.toml", |s| s.replace("listen = [", "listen = [\"192.0.2.1:7433\", "));
+    b.start();
+    b.action("hello", "echo hello", "");
+    assert_eq!(b.json(&["call", "box", "hello"])["state"], "succeeded");
+}

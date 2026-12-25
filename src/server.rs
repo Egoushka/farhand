@@ -6,7 +6,7 @@ use crate::config::{Dir, Server};
 use crate::runner;
 use crate::store::{NewJob, Store};
 use crate::wire::*;
-use anyhow::{Context, Result};
+use anyhow::Result;
 use axum::{
     Router,
     body::Bytes,
@@ -254,7 +254,8 @@ async fn handle(Shared(app): Shared<App>, UrlPath(op): UrlPath<String>, headers:
 pub async fn serve(dir: Dir) -> Result<()> {
     let server = dir.server()?;
     let state_dir = dir.state(&server);
-    Store::open(&state_dir)?;
+    // SQLite writes its log back and syncs the disk when the last connection closes. Holding one keeps that out of every read.
+    let _open = Store::open(&state_dir)?;
     let one = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(state_dir.join("daemon.lock"))?;
     one.try_lock().map_err(|_| anyhow::anyhow!("another farhand daemon uses {}", state_dir.display()))?;
     let app = Arc::new(Daemon {
@@ -278,11 +279,28 @@ pub async fn serve(dir: Dir) -> Result<()> {
 
     let router = Router::new().route("/v1/{op}", post(handle)).layer(DefaultBodyLimit::max(MAX_BODY)).with_state(app);
     let mut tasks = tokio::task::JoinSet::new();
-    for address in &server.listen {
-        let listener = tokio::net::TcpListener::bind(address).await.with_context(|| format!("listen on {address}"))?;
-        eprintln!("farhand: {} listens on {address}", server.machine);
-        let router = router.clone();
-        tasks.spawn(async move { axum::serve(listener, router).await });
+    for address in server.listen.clone() {
+        let (router, machine) = (router.clone(), server.machine.clone());
+        // A VPN address can appear after the daemon starts, so an address that is not there yet is waited for.
+        // Any other failure, such as a port in use, ends the daemon.
+        tasks.spawn(async move {
+            let mut told = false;
+            let listener = loop {
+                match tokio::net::TcpListener::bind(&address).await {
+                    Ok(listener) => break listener,
+                    Err(e) if e.kind() == std::io::ErrorKind::AddrNotAvailable => {
+                        if !told {
+                            eprintln!("farhand: {address} is not on this machine yet; waiting for it");
+                        }
+                        told = true;
+                        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                    }
+                    Err(e) => return Err(anyhow::Error::new(e).context(format!("listen on {address}"))),
+                }
+            };
+            eprintln!("farhand: {machine} listens on {address}");
+            anyhow::Ok(axum::serve(listener, router).await?)
+        });
     }
     while let Some(ended) = tasks.join_next().await {
         ended??;
