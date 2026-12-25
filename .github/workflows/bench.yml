@@ -18,3 +18,4 @@ jobs:
       - run: sudo mkdir -p /run/sshd
       - run: cargo build --release --locked
       - run: python3 bench/cut_link.py target/release/farhand | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash  # sets pipefail, so a failed count fails the job

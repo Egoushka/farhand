@@ -13,6 +13,18 @@ An agent that uses ssh gets a shell and a stream of text. If the connection drop
 | Connection drops | outcome not known | repeat the call with the same key; it returns the same job |
 | Access | a key for the machine | a key or a grant for named actions, for a limited time |
 
+## Measured
+
+[bench/cut_link.py](bench/cut_link.py) runs a 0.4 s job 40 times per caller and cuts the first connection of each trial after a random 0 to 0.8 s.
+
+| Caller | ran twice | wrong answer | never ran | time |
+|---|---|---|---|---|
+| ssh, once | 0 | 21 | 8 | 12.4 s |
+| ssh, repeated until it returns 0 | 21 | 0 | 0 | 27.6 s |
+| farhand | 0 | 0 | 0 | 24.5 s |
+
+GitHub's Ubuntu 26.04 runner, commit `f6b2dc4`, 2026-12-25. "Wrong answer": the caller's last word on whether the job ran does not match what happened.
+
 ## Install
 
 Download a release binary, or build it:
