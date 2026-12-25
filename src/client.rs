@@ -28,6 +28,9 @@ impl std::error::Error for Unreachable {}
 
 impl Client {
     pub fn open(dir: &Dir) -> Result<Client> {
+        // Deprecated for lacking post-quantum key exchange. The signatures carry the trust here, and ring is already in the build.
+        #[allow(deprecated)]
+        let _ = rustls::crypto::ring::default_provider().install_default();
         let mut grants = Vec::new();
         if let Ok(files) = std::fs::read_dir(dir.grants()) {
             for file in files {

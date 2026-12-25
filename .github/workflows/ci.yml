@@ -1,0 +1,17 @@
+# Rendered by `ws repos apply` from the repo contract (stack rust); change repos.toml or the contract, not this file.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  ci:
+    uses: Egoushka/ci/.github/workflows/rust.yml@v1

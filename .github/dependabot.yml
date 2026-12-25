@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 6
+      semver-major-days: 10
+    groups:
+      all:
+        patterns: ["*"]
+

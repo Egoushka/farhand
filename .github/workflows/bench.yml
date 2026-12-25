@@ -1,0 +1,20 @@
+name: bench
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [bench/**, src/**, .github/workflows/bench.yml]
+permissions:
+  contents: read
+jobs:
+  cut-link:
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["ubuntu-latest"]') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: command -v sshd || test -x /usr/sbin/sshd || (sudo apt-get update -q && sudo apt-get install -qy openssh-server)
+      - run: sudo mkdir -p /run/sshd
+      - run: cargo build --release --locked
+      - run: python3 bench/cut_link.py target/release/farhand | tee -a "$GITHUB_STEP_SUMMARY"
