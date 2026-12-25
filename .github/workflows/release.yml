@@ -1,0 +1,64 @@
+# Builds the binaries of a published release and attaches them. Rerun by hand for one tag: workflow_dispatch.
+name: release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, for example v0.1.0
+        required: true
+        type: string
+permissions:
+  contents: read
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - if: runner.os == 'Linux' # static: no glibc version to match
+        run: sudo apt-get update -q && sudo apt-get install -qy musl-tools
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          rustup target add "$TARGET"
+          cargo build --release --locked --target "$TARGET"
+          bin="target/$TARGET/release/farhand"
+          test "$("$bin" --version)" = "farhand ${TAG#v}"
+          mkdir dist
+          cp "$bin" README.md LICENSE dist/
+          tar -czf "farhand-$TAG-$TARGET.tar.gz" -C dist .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.target }}
+          path: farhand-*.tar.gz
+          if-no-files-found: error
+  attach:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum farhand-*.tar.gz > SHA256SUMS
+          gh release upload "$TAG" farhand-*.tar.gz SHA256SUMS --clobber -R "$GITHUB_REPOSITORY"
