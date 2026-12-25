@@ -244,16 +244,18 @@ fn an_exit_code_can_mean_unknown() {
 #[test]
 fn timeout_and_cancel_stop_the_whole_group() {
     let b = Box_::new();
-    let script = "(sleep 3; echo late >> $D/late) & sleep 60";
-    b.action("long", script, "timeout_seconds = 1");
+    let script = "sleep 60 & echo $! >> $D/children; sleep 60";
+    b.action("long", script, "timeout_seconds = 2");
     assert_eq!(b.json(&["call", "box", "long"])["state"], "timed_out");
     b.action("long", script, "");
     b.cli(&["call", "box", "long", "--key", "k", "--wait", "0"]);
-    b.wait_state("k", "running");
+    until("the second child started", || b.lines("children") == 2);
     b.cli(&["cancel", "box", "k"]);
     b.wait_state("k", "cancelled");
-    sleep(Duration::from_secs(3));
-    assert_eq!(b.lines("late"), 0);
+    for child in fs::read_to_string(b.path("children")).unwrap().lines() {
+        let alive = || Command::new("ps").args(["-o", "stat=", "-p", child]).output().unwrap().stdout;
+        until("the child is gone", || matches!(alive().first(), None | Some(b'Z')));
+    }
 }
 
 #[test]
