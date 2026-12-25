@@ -137,7 +137,9 @@ impl Server {
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for Server {
     fn get_info(&self) -> InitializeResult {
-        InitializeResult::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
+        InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(rmcp::model::Implementation::new("farhand", env!("CARGO_PKG_VERSION")))
+            .with_instructions(
             "farhand runs declared actions on other machines. discover lists them, describe shows the inputs, call runs one. Every job has a key: repeating a call with the same key returns the same job and never runs it twice.",
         )
     }

@@ -387,8 +387,9 @@ fn mcp_runs_an_action() {
         }
         serde_json::from_str::<Value>(&from.next().unwrap().unwrap()).unwrap()
     };
-    ask(json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+    let hello = ask(json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}}));
+    assert_eq!(hello["result"]["serverInfo"]["name"], "farhand");
     ask(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
     let tools = ask(json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}));
     assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 6);
