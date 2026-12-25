@@ -12,7 +12,7 @@ Every machine and caller has an Ed25519 key. Public keys and signatures are base
 |---|---|
 | `farhand-key` | the caller's public key |
 | `farhand-time` | Unix seconds; at most 60 s away from the machine's clock |
-| `farhand-nonce` | a fresh random string; a repeated one is refused |
+| `farhand-nonce` | a fresh random string of at most 64 bytes; a repeated one is refused |
 | `farhand-sig` | signature of the text below |
 
 ```

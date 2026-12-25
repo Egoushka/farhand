@@ -359,16 +359,22 @@ fn a_captured_request_cannot_be_replayed() {
     let _ = call.wait();
     let send = |bytes: &[u8]| {
         let mut s = TcpStream::connect(("127.0.0.1", b.port)).unwrap();
-        s.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
         s.write_all(bytes).unwrap();
-        let mut line = String::new();
-        BufReader::new(s).read_line(&mut line).unwrap();
-        line
+        // The connection stays open, so the read ends by its timeout.
+        let mut reply = Vec::new();
+        let _ = s.read_to_end(&mut reply);
+        String::from_utf8(reply).unwrap()
     };
     let text = String::from_utf8(request.clone()).unwrap();
     assert!(send(text.replace("/v1/discover", "/v1/call").as_bytes()).contains("401"));
-    assert!(send(&request).contains("200"));
-    assert!(send(&request).contains("401"));
+    let long = text
+        .lines()
+        .map(|l| if l.to_lowercase().starts_with("farhand-nonce") { format!("{l}{}", "a".repeat(100)) } else { l.into() });
+    let long = long.collect::<Vec<String>>().join("\r\n") + "\r\n\r\n";
+    assert!(send(long.as_bytes()).contains("over 64 bytes"));
+    assert!(send(&request).starts_with("HTTP/1.1 200"));
+    assert!(send(&request).contains("already used"));
 }
 
 #[test]

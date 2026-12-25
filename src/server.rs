@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 
 const MAX_BODY: usize = 1_000_000;
 const MAX_WAIT: u64 = 25;
+const MAX_NONCE: usize = 64;
 const TICK: Duration = Duration::from_secs(1);
 
 struct Daemon {
@@ -92,6 +93,10 @@ impl Daemon {
                 .ok_or_else(|| WireError::new("unauthenticated", format!("header `{name}` is missing")))
         };
         let (key, nonce) = (get("farhand-key")?, get("farhand-nonce")?);
+        // Used nonces are kept in memory, also for keys nobody listed here.
+        if nonce.len() > MAX_NONCE {
+            return Err(WireError::new("unauthenticated", format!("farhand-nonce is over {MAX_NONCE} bytes")));
+        }
         let time: i64 =
             get("farhand-time")?.parse().map_err(|_| WireError::new("unauthenticated", "farhand-time is not a number"))?;
         if !verify(key, &request_text(&self.machine, op, time, nonce, body), get("farhand-sig")?) {
