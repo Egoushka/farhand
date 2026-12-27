@@ -11,9 +11,52 @@
 
 # farhand
 
-farhand runs declared actions on other machines. Each job runs once per key, and its typed result survives a dropped connection. It is a command line tool, a small daemon and an MCP server for AI agents.
+farhand lets an AI agent, a script or a teammate do named jobs on your other machines, and know for certain what happened. Each job runs once per key, and its result survives a dropped connection.
 
-**Status:** new. First release v0.1.0 on 2026-12-25, for Linux x86_64 and macOS on Apple silicon.
+## Jobs you can hand over
+
+- **Let an agent ship a release without giving it the server.** A grant names one action, a number of calls and a time limit. The agent never holds a key that opens a shell.
+- **Close the laptop in the middle of a long job.** The job belongs to the machine that runs it. Come back later and `farhand result server backup-monday` tells you how it ended.
+- **Let several agents want the same thing.** Four callers that sent the same key at the same moment got one job and one run back. Name the key after the work, such as `release-1.4.2`, and nobody has to agree on who goes first.
+- **Retry without fear.** A script that lost its answer sends the same line again. It gets the first job's result, never a second run.
+- **Give an agent all your machines as six tools.** The MCP server lists what each machine offers, so one agent can check disks on one, restart a service on another and read a typed answer from both.
+- **Reach the box you cannot install on.** An action's command may be `ssh`, so an old NAS gets the same keys, limits and job log.
+
+## One deploy, one permission, one crash
+
+[examples/one-deploy](examples/one-deploy) plays a whole release on your own computer: a server, its owner, and an agent that may deploy once. The daemon is killed while the deploy runs.
+
+```sh
+git clone --depth 1 https://github.com/Egoushka/farhand && cd farhand
+cargo build --release
+examples/one-deploy/run.sh target/release/farhand
+```
+
+```text
+# the agent has a key, but no permission yet
+  refused, forbidden: this key may not call `deploy`; it needs a grant
+
+# the owner lets it deploy, once, for 30 minutes
+  granted
+
+# it may not slip a command into the version
+  refused, bad_input: input `version` must match `[0-9]+\.[0-9]+\.[0-9]+`
+
+# it starts the deploy, and the daemon is killed half way
+  state: running, attempt: 1, id: jb0b3b6519ad234e955265beb2ac8f78e
+  daemon gone
+
+# it asks again with the same key
+  state: succeeded, attempt: 1, id: jb0b3b6519ad234e955265beb2ac8f78e
+
+# the permission is used up
+  refused, forbidden: grant ged06c7055abc9dba67ceabb628f22b69 allows 1 calls and all are used
+
+# what the server did
+  live version: 1.4.2, deploys run: 1
+```
+
+[deploy.toml](examples/one-deploy/deploy.toml) is the whole action: the command, the shape a version must have, and a check that tells whether the version is live.
 
 ## Quickstart
 
@@ -118,7 +161,7 @@ Run `farhand init` on both. Then:
    key = "<farhand id on the server>"
    ```
 
-To let a third key in for one task: `farhand grant <key> --machine server --action 'disk-*' --task cleanup --minutes 30`. Save the output in the holder's `grants/` folder.
+To let a third key in for one task: `farhand grant --machine server --action 'disk-*' --task cleanup --minutes 30 -- <key>`. Save the output in the holder's `grants/` folder.
 
 ## Use it from an agent
 
@@ -150,6 +193,18 @@ Each job runs in its own process and outlives a restart of the daemon, so the se
 - Calls are signed, not encrypted. Keep the port on a private network or behind TLS.
 - "Once" holds as far as the machine can know. When a crash leaves the outcome open and the action has no check, the state is `unknown`.
 - No Windows. Releases have no Linux arm64 build; use `cargo install` there.
+
+## Where it is going
+
+The aim: every machine you own becomes a set of named jobs that you can lend to an agent for an hour and take back.
+
+| What | State | Source |
+|---|---|---|
+| Once per key, grants, typed results, MCP server | Works today | [tests](tests/e2e.rs), [bench](bench/cut_link.py) |
+| Linux x86_64 and Apple silicon binaries | Works today | [v0.1.0](https://github.com/Egoushka/farhand/releases/tag/v0.1.0), the first release |
+| Grants for keys that start with a hyphen, without `--` | Planned | [#5](https://github.com/Egoushka/farhand/issues/5) |
+| Clients in other languages: a call is one signed HTTP request | Idea | [protocol](docs/protocol.md) |
+| A Linux arm64 binary | Idea | [release workflow](.github/workflows/release.yml) |
 
 ## Help and feedback
 

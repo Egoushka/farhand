@@ -1,0 +1,10 @@
+description = "Put one version of the site live"
+command = ["sh", "-c", "echo \"$1\" >> deploys.log; sleep 3; echo \"$1\" > live", "deploy", "{version}"]
+cwd = "SITE"
+
+# Asked only after a crash: exit 0 means the version is live, exit 1 means it is not.
+check = ["grep", "-qx", "{version}", "live"]
+
+[input.version]
+type = "string"
+pattern = "[0-9]+\\.[0-9]+\\.[0-9]+"
