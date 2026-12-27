@@ -1,0 +1,16 @@
+# Rendered by `ws repos apply` from the repo contract; the script it runs is .github/outsider.sh in this repo.
+name: outsider
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/outsider.sh", ".github/workflows/outsider.yml"]
+permissions:
+  contents: read
+jobs:
+  outsider:
+    uses: Egoushka/ci/.github/workflows/outsider.yml@v1

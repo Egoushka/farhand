@@ -1,0 +1,24 @@
+name: Question
+description: How do I do X? Is this expected?
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Open-ended questions fit best in [Discussions](https://github.com/Egoushka/farhand/discussions), where the answer helps the next person too. Use this form when the answer should end in a docs fix.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you are trying to do, what you read, and where you got stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics (optional)
+      description: |
+        Run `farhand doctor` and paste everything it prints. It sends nothing anywhere: it writes a report to your terminal, with your home folder, tokens, passwords and addresses masked. Read it before you post it.
+      render: text
+    validations:
+      required: false
