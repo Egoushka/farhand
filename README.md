@@ -20,7 +20,7 @@ farhand runs declared actions on other machines. Each job runs once per key, and
 Install on Linux x86_64 (for a Mac, take `aarch64-apple-darwin`; checksums are in [the release](https://github.com/Egoushka/farhand/releases/latest)):
 
 ```sh
-curl -fsSL https://github.com/Egoushka/farhand/releases/download/v0.1.0/farhand-v0.1.0-x86_64-unknown-linux-musl.tar.gz | tar xz farhand
+curl -fsSL https://github.com/Egoushka/farhand/releases/download/v0.1.0/farhand-v0.1.0-x86_64-unknown-linux-musl.tar.gz | tar xz ./farhand
 sudo install farhand /usr/local/bin/
 ```
 
