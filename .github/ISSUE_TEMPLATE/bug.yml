@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work the way the docs say
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. The diagnostics block below is what lets me reproduce this without a back-and-forth.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got. Paste the error text, not a screenshot of it.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest list of commands or clicks that shows it.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: false
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        Run `farhand doctor` and paste everything it prints. It sends nothing anywhere: it writes a report to your terminal, with your home folder, tokens, passwords and addresses masked. Read it before you post it.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you submit
+      options:
+        - label: I read the diagnostics above and removed anything I do not want public.
+          required: true
